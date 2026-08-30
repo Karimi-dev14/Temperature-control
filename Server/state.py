@@ -1,5 +1,6 @@
+from datetime import datetime, timezone
 import threading
-from database import load_initial_db_state, get_logs
+from database import load_initial_db_state
 # from collections import deque
 
 class StateManager:
@@ -88,6 +89,29 @@ class StateManager:
     def update_sim800_connection(self, timestamp_str: str):
         with self._lock:
             self.last_sim800_connection = timestamp_str
+            
+    def get_sim800_status(self):
+        with self._lock:
+            last_sim800_connection = self.last_sim800_connection
+            interval = self.interval
+
+
+        hardware_status = "offline"
+        elapsed_seconds = None
+
+        if last_sim800_connection:
+            last_time = datetime.fromisoformat(last_sim800_connection)
+            elapsed_seconds = int((datetime.now(timezone.utc) - last_time).total_seconds())
+            timeout = interval * 2
+            if elapsed_seconds <= timeout:
+                hardware_status = "online"
+                
+        return {
+                "status": hardware_status,
+                "last_seen": last_sim800_connection,
+                "elapsed_seconds": elapsed_seconds,
+            }
+
 
     def get_snapshot(self):
     

@@ -126,7 +126,7 @@ class ClimateController extends ChangeNotifier {
   }
 
   void _evaluatePhoneAlarmStatus() {
-    if (_currentSensorData == null) {
+    if (_currentSensorData == null || !_isHardwareConnected) {
       _stopPhoneAlarm();
       return;
     }

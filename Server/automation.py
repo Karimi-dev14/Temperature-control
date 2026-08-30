@@ -8,6 +8,14 @@ def process_climate_automation(temp: float, humidity: float) -> dict:
     config = snapshot["config"]
     relays = dict(snapshot["relays"])
     
+    hardware_status = state_manager.get_sim800_status().get("status")
+    if hardware_status == "offline":
+        # relays["fan"] = 0
+        # relays["heater"] = 0
+        # relays["humidifier"] = 0
+        # relays["alarm"] = 0
+        return relays
+    
     print("========== AUTOMATION ==========")
     print("CONFIG:", config)
     print("RELAYS BEFORE:", relays)

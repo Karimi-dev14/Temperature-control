@@ -54,18 +54,12 @@ def receive_sensor_data_json():
 def get_latest_data():
     try:
         snapshot = state_manager.get_snapshot()
-        last_sim800_connection = snapshot["sim800_connection"]
-
-        hardware_status = "offline"
-        elapsed_seconds = None
-
-        if last_sim800_connection:
-            last_time = datetime.fromisoformat(last_sim800_connection)
-            elapsed_seconds = int((datetime.now(timezone.utc) - last_time).total_seconds())
-            timeout = snapshot["interval"] * 2
-            if elapsed_seconds <= timeout:
-                hardware_status = "online"
-                
+        hardware = state_manager.get_sim800_status()
+        
+        elapsed_seconds = hardware["elapsed_seconds"]
+        hardware_status = hardware["status"]
+        last_sim800_connection = hardware["last_seen"]
+        
         response = {
             "sensor": snapshot["latest_sensor"],
             "relays": snapshot["relays"],

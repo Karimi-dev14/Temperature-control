@@ -29,6 +29,10 @@ unsigned long lastSensorReadTime = 0;
 unsigned long lastServerSyncTime = 0;
 
 
+bool sim800Ready = false;
+unsigned long lastSIM800RecoveryAttempt = 0;
+
+
 // SIM800 HELPERS
 
 void clearSIM800Buffer() {
@@ -190,7 +194,7 @@ String readHTTPResponse(int dataLength) {
 // SERVER
 
 
-void syncWithServer(float avgTemp, float avgHum) {
+bool syncWithServer(float avgTemp, float avgHum) {
 
   Serial.println(F("\n--- Syncing with Server (POST JSON) ---"));
 
@@ -239,7 +243,8 @@ void syncWithServer(float avgTemp, float avgHum) {
 
   if (!waitForText("OK", 3000)) {
     Serial.println(F("[!] HTTPINIT failed"));
-    return;
+    sim800.println(F("AT+HTTPTERM"));
+    return false;
   }
 
 
@@ -254,7 +259,7 @@ void syncWithServer(float avgTemp, float avgHum) {
     Serial.println(F("[!] URL configuration failed"));
     sim800.println(F("AT+HTTPTERM"));
     delay(300);
-    return;
+    return false;
   }
 
 
@@ -269,7 +274,7 @@ void syncWithServer(float avgTemp, float avgHum) {
     Serial.println(F("[!] CONTENT configuration failed"));
     sim800.println(F("AT+HTTPTERM"));
     delay(300);
-    return;
+    return false;
   }
 
 
@@ -287,7 +292,7 @@ void syncWithServer(float avgTemp, float avgHum) {
     Serial.println(F("[!] SIM800 did not enter DATA mode"));
     sim800.println(F("AT+HTTPTERM"));
     delay(300);
-    return;
+    return false;
   }
 
 
@@ -302,7 +307,7 @@ void syncWithServer(float avgTemp, float avgHum) {
     Serial.println(F("\n[!] JSON was not accepted by SIM800"));
     sim800.println(F("AT+HTTPTERM"));
     delay(300);
-    return;
+    return false;
   }
 
   Serial.println(F("\n[+] JSON accepted by SIM800"));
@@ -384,7 +389,7 @@ void syncWithServer(float avgTemp, float avgHum) {
 
     sim800.println(F("AT+HTTPTERM"));
     delay(500);
-    return;
+    return false;
   }
 
 
@@ -409,6 +414,11 @@ void syncWithServer(float avgTemp, float avgHum) {
     Serial.print(F("[!] HTTP Status Code: "));
     Serial.println(httpStatus);
     Serial.println(F("[!] HTTP POST was not successful"));
+
+    clearSIM800Buffer();
+    sim800.println(F("AT+HTTPTERM"));
+    delay(500);
+    return false;
   }
 
 
@@ -421,6 +431,8 @@ void syncWithServer(float avgTemp, float avgHum) {
   while (sim800.available()) {
     Serial.write(sim800.read());
   }
+
+  return true;
 }
 
 
@@ -480,28 +492,7 @@ void parseAndApplyServerResponse(String rawJson) {
 
 
 
-// SETUP
-// ================================================================
-
-void setup() {
-
-  Serial.begin(9600);
-  sim800.begin(9600);
-  dht.begin();
-
-  pinMode(FAN_PIN, OUTPUT);
-  pinMode(HEATER_PIN, OUTPUT);
-  pinMode(HUMIDIFIER_PIN, OUTPUT);
-  pinMode(ALARM_PIN, OUTPUT);
-
-  digitalWrite(FAN_PIN, LOW);
-  digitalWrite(HEATER_PIN, LOW);
-  digitalWrite(HUMIDIFIER_PIN, LOW);
-  digitalWrite(ALARM_PIN, LOW);
-
-  Serial.println(F("System Initializing... Setting up SIM800L GPRS"));
-  delay(2000);
-
+bool initializeSIM800() {
 
   // make sure SIM800 is responding
   Serial.println(F("[SIM800] Checking modem..."));
@@ -525,15 +516,16 @@ void setup() {
 
   if (!modemReady) {
     Serial.println(F("[!] SIM800 did not respond"));
-    return;
+    return false;
   }
+
 
 
   // WAIT FOR NETWORK
 
   if (!waitForNetworkRegistration(60000)) {
     Serial.println(F("[!] Network registration failed"));
-    return;
+    return false;
   }
 
 
@@ -596,6 +588,34 @@ void setup() {
   }
 
   Serial.println(F("\n[✓] GPRS initialization sequence completed."));
+
+  return true;
+}
+
+
+// SETUP
+// ================================================================
+
+void setup() {
+
+  Serial.begin(9600);
+  sim800.begin(9600);
+  dht.begin();
+
+  pinMode(FAN_PIN, OUTPUT);
+  pinMode(HEATER_PIN, OUTPUT);
+  pinMode(HUMIDIFIER_PIN, OUTPUT);
+  pinMode(ALARM_PIN, OUTPUT);
+
+  digitalWrite(FAN_PIN, LOW);
+  digitalWrite(HEATER_PIN, LOW);
+  digitalWrite(HUMIDIFIER_PIN, LOW);
+  digitalWrite(ALARM_PIN, LOW);
+
+  Serial.println(F("System Initializing... Setting up SIM800L GPRS"));
+  delay(2000);
+
+  sim800Ready = initializeSIM800();
 }
 
 
@@ -635,7 +655,20 @@ void loop() {
   }
 
 
+
+
   // SERVER SYNC
+
+  if (!sim800Ready) {
+    if (currentMillis - lastSIM800RecoveryAttempt >= 10000) {
+      lastSIM800RecoveryAttempt = millis();
+      sim800Ready = initializeSIM800();
+    }
+
+    return;
+  }
+
+
 
   if (currentMillis - lastServerSyncTime >= (unsigned long)current_interval_seconds * 1000) {
 
@@ -652,9 +685,13 @@ void loop() {
       Serial.print(F(" | H: "));
       Serial.println(avgHum, 2);
 
-      syncWithServer(
-        avgTemp,
-        avgHum);
+
+      bool success = syncWithServer(avgTemp, avgHum);
+
+      if (!success) {
+        Serial.println(F("[!] SIM800 communication failed"));
+        sim800Ready = false;
+      }
 
 
       tempSum = 0;

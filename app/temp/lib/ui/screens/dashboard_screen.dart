@@ -69,7 +69,7 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   child: Text(
                     controller.config.isAutoMode
-                        ? (isPersian ? 'کنترل اتوماتیک' : 'Auto Mode')
+                        ? (isPersian ? 'کنترل خودکار' : 'Auto Mode')
                         : (isPersian ? 'کنترل دستی' : 'Manual Mode'),
                     style: TextStyle(
                       fontSize: 11,

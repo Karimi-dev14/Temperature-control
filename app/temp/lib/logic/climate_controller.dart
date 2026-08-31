@@ -109,6 +109,14 @@ class ClimateController extends ChangeNotifier {
           _relayState = RelayState.fromJson(fullData['relays']);
         }
 
+        if (fullData.containsKey('config') && fullData['config'] != null) {
+          _updateUIConfig(fullData['config'] as Map<String, dynamic>);
+        }
+
+        if (fullData.containsKey('interval') && fullData['interval'] != null) {
+          _config.sim800SendIntervalSeconds = fullData['interval'] as int;
+        }
+
         _evaluatePhoneAlarmStatus();
         _updateLogsWithLatest(_currentSensorData!);
       } else {
@@ -123,6 +131,48 @@ class ClimateController extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  void _updateUIConfig(serverConfig) {
+    _config = _config.copyWith(
+      isAutoMode: serverConfig.containsKey('is_auto_mode')
+          ? serverConfig['is_auto_mode']
+          : null,
+
+      alarmType: serverConfig.containsKey('alarm_type')
+          ? AlarmType.values.firstWhere(
+              (e) => e.name == serverConfig['alarm_type'],
+              orElse: () => _config.alarmType,
+            )
+          : null,
+
+      alarmTrigger: serverConfig.containsKey('alarm_trigger')
+          ? AlarmTriggerMode.values.firstWhere(
+              (e) => e.name == serverConfig['alarm_trigger'],
+              orElse: () => _config.alarmTrigger,
+            )
+          : null,
+
+      maxTempThreshold: serverConfig.containsKey('max_temp_threshold')
+          ? (serverConfig['max_temp_threshold'] as num?)?.toDouble()
+          : null,
+
+      minTempThreshold: serverConfig.containsKey('min_temp_threshold')
+          ? (serverConfig['min_temp_threshold'] as num?)?.toDouble()
+          : null,
+
+      temperatureControlMode:
+          serverConfig.containsKey('temperature_control_mode')
+          ? TemperatureControlMode.fromString(
+              serverConfig['temperature_control_mode'] as String?,
+            )
+          : null,
+
+      temperatureControlValue:
+          serverConfig.containsKey('temperature_control_value')
+          ? (serverConfig['temperature_control_value'] as num?)?.toDouble()
+          : null,
+    );
   }
 
   void _evaluatePhoneAlarmStatus() {
@@ -323,6 +373,7 @@ class ClimateController extends ChangeNotifier {
     _config.selectedMode = OperatingModeType.custom;
 
     await updateConfig(_config);
+    notifyListeners();
   }
 
   Future<void> setMinTempThreshold(double value) async {
@@ -330,6 +381,7 @@ class ClimateController extends ChangeNotifier {
     _config.selectedMode = OperatingModeType.custom;
 
     await updateConfig(_config);
+    notifyListeners();
   }
 
   Future<void> toggleRelay({

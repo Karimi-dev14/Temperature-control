@@ -21,7 +21,6 @@ class AutomationScreenState extends State<AutomationScreen> {
 
   @override
   void didChangeDependencies() {
-    
     super.didChangeDependencies();
     if (!_isInitialized) {
       final config = Provider.of<ClimateController>(
@@ -38,14 +37,14 @@ class AutomationScreenState extends State<AutomationScreen> {
   }
 
   void refreshFromController() {
-  final config = context.read<ClimateController>().config;
+    final config = context.read<ClimateController>().config;
 
-  setState(() {
-    _localMinTemp = config.minTempThreshold;
-    _localMaxTemp = config.maxTempThreshold;
-    _localSelectedMode = config.selectedMode;
-  });
-}
+    setState(() {
+      _localMinTemp = config.minTempThreshold;
+      _localMaxTemp = config.maxTempThreshold;
+      _localSelectedMode = config.selectedMode;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -452,7 +451,7 @@ class AutomationScreenState extends State<AutomationScreen> {
     double controlValue =
         config.temperatureControlValue ?? (_localMaxTemp + _localMinTemp) / 2;
 
-    Future<void> _updateThreshold(double index) async {
+    Future<void> updateThreshold(double index) async {
       double dTemp = _localMaxTemp - _localMinTemp;
       if (dTemp < index) {
         setState(() {
@@ -496,7 +495,7 @@ class AutomationScreenState extends State<AutomationScreen> {
                 ],
               ),
               Text(
-                '${_localMaxTemp.toStringAsFixed(1)} °C',
+                '${config.maxTempThreshold.toStringAsFixed(1)} °C',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -513,7 +512,7 @@ class AutomationScreenState extends State<AutomationScreen> {
               overlayColor: const Color(0xFFEF4444).withOpacity(0.2),
             ),
             child: Slider(
-              value: _localMaxTemp,
+              value: config.maxTempThreshold, //_localMaxTemp,
               min: 15.0,
               max: 50.0,
               divisions: 70,
@@ -598,7 +597,7 @@ class AutomationScreenState extends State<AutomationScreen> {
                 ],
               ),
               Text(
-                '${_localMinTemp.toStringAsFixed(1)} °C',
+                '${config.minTempThreshold.toStringAsFixed(1)} °C',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -615,7 +614,7 @@ class AutomationScreenState extends State<AutomationScreen> {
               overlayColor: const Color(0xFF38BDF8).withOpacity(0.2),
             ),
             child: Slider(
-              value: _localMinTemp,
+              value: config.minTempThreshold, // _localMinTemp,
               min: 0.0,
               max: 35.0,
               divisions: 70,
@@ -722,7 +721,7 @@ class AutomationScreenState extends State<AutomationScreen> {
                 title: isPersian ? 'دمای میانی' : 'Mean Temp',
                 isSelected: currentMode == TemperatureControlMode.mean,
                 onTap: () async {
-                  _updateThreshold(10);
+                  updateThreshold(10);
 
                   setState(() {
                     controller.config.temperatureControlMode =
@@ -748,7 +747,7 @@ class AutomationScreenState extends State<AutomationScreen> {
                     controller.config.temperatureControlMode =
                         TemperatureControlMode.balance;
                   });
-                  _updateThreshold(initialBalance * 2);
+                  updateThreshold(initialBalance * 2);
                   await controller.setTemperatureControlMode(
                     TemperatureControlMode.balance,
                     balanceValue: initialBalance,
@@ -807,7 +806,7 @@ class AutomationScreenState extends State<AutomationScreen> {
                           final isSelected = (controlValue == val);
                           return GestureDetector(
                             onTap: () async {
-                              _updateThreshold(val * 2);
+                              updateThreshold(val * 2);
                               setState(() {
                                 controller.config.temperatureControlValue = val;
                               });
@@ -1018,7 +1017,6 @@ class AutomationScreenState extends State<AutomationScreen> {
         : '$deviceName turns ON when $onCondition and turns OFF when $offCondition.';
   }
 
-  
   Widget _buildDeviceCard({
     required IconData icon,
     required String title,

@@ -40,68 +40,71 @@ class SystemConfig {
     this.temperatureControlMode = TemperatureControlMode.mean,
     this.temperatureControlValue = AppConstants.defaulttemperatureControlValue,
   });
-
+  
   Map<String, dynamic> toJson() => {
-    'isAutoMode': isAutoMode,
-    'selectedMode': selectedMode.name,
-    'alarmType': alarmType.name,
-    'alarmTrigger': alarmTrigger.name,
-    'maxTempThreshold': maxTempThreshold,
-    'minTempThreshold': minTempThreshold,
-    'clientFetchIntervalSeconds': clientFetchIntervalSeconds,
-    'sim800SendIntervalSeconds': sim800SendIntervalSeconds,
-    'alarmSoundFile': alarmSound.path,
-    'serverUrl': serverUrl,
-    'languageCode': languageCode,
+    'is_auto_mode': isAutoMode,
+    'selected_mode': selectedMode.name,
+    'alarm_type': alarmType.name,
+    'alarm_trigger': alarmTrigger.name,
+    'max_temp_threshold': maxTempThreshold,
+    'min_temp_threshold': minTempThreshold,
+    'client_fetch_interval_seconds': clientFetchIntervalSeconds,
+    'sim800_send_interval_seconds': sim800SendIntervalSeconds,
+    'alarm_sound_file': alarmSound.path,
+    'server_url': serverUrl,
+    'language_code': languageCode,
     'temperature_control_mode': temperatureControlMode?.name ?? 'mean',
     'temperature_control_value': temperatureControlValue ?? 0.0,
   };
 
   factory SystemConfig.fromJson(Map<String, dynamic> json) {
     return SystemConfig(
-      isAutoMode: json['isAutoMode'] ?? true,
+      isAutoMode: json['is_auto_mode'] ?? true,
 
       selectedMode: OperatingModeType.values.firstWhere(
-        (e) => e.name == json['selectedMode'],
+        (e) => e.name == json['selected_mode'],
         orElse: () => OperatingModeType.custom,
       ),
 
       alarmType: AlarmType.values.firstWhere(
-        (e) => e.name == json['alarmType'],
+        (e) => e.name == json['alarm_type'],
         orElse: () => AlarmType.both,
       ),
 
       alarmTrigger: AlarmTriggerMode.values.firstWhere(
-        (e) => e.name == json['alarmTrigger'],
+        (e) => e.name == json['alarm_trigger'],
         orElse: () => AlarmTriggerMode.both,
       ),
 
       maxTempThreshold:
-          (json['maxTempThreshold'] ?? AppConstants.defaultMaxTemp).toDouble(),
+          (json['max_temp_threshold'] ?? AppConstants.defaultMaxTemp)
+              .toDouble(),
 
       minTempThreshold:
-          (json['minTempThreshold'] ?? AppConstants.defaultMinTemp).toDouble(),
+          (json['min_temp_threshold'] ?? AppConstants.defaultMinTemp)
+              .toDouble(),
 
       clientFetchIntervalSeconds:
-          json['clientFetchIntervalSeconds'] ??
+          json['client_fetch_interval_seconds'] ??
           AppConstants.defaulfetchIntervalSeconds,
 
       sim800SendIntervalSeconds:
-          json['sim800SendIntervalSeconds'] ??
+          json['sim800_send_interval_seconds'] ??
           AppConstants.defaultSim800IntervalSeconds,
 
       alarmSound: AlarmSound.values.firstWhere(
-        (e) => e.path == json['alarmSoundFile'],
+        (e) => e.path == json['alarm_sound_file'],
         orElse: () => AppConstants.defaultAlarmSound,
       ),
 
-      serverUrl: json['serverUrl'] ?? AppConstants.defaultHost,
+      serverUrl: json['server_url'] ?? AppConstants.defaultHost,
 
-      languageCode: json['languageCode'] ?? AppConstants.defaullanguageCode,
+      languageCode: json['language_code'] ?? AppConstants.defaullanguageCode,
 
       temperatureControlMode: TemperatureControlMode.fromString(
         json['temperature_control_mode'] as String?,
       ),
+
       temperatureControlValue:
           (json['temperature_control_value'] as num?)?.toDouble() ?? 0.0,
     );

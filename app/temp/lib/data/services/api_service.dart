@@ -32,14 +32,17 @@ class ApiService {
       final response = await http
           .get(Uri.parse('$baseUrl/view'))
           .timeout(const Duration(seconds: 5));
-  
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return SensorData.fromJson(data);
       }
+      
     } catch (e) {
       print('[!] Error fetching sensor data: $e');
+      
     }
+
     return null;
   }
 
@@ -62,7 +65,7 @@ class ApiService {
             }),
           )
           .timeout(const Duration(seconds: 5));
-  
+
       return response.statusCode == 200;
     } catch (e) {
       print('[!] Error updating relay state: $e');
@@ -83,7 +86,7 @@ class ApiService {
             }),
           )
           .timeout(const Duration(seconds: 5));
-      
+
       return response.statusCode == 200;
     } catch (e) {
       print('[!] Error updating SIM800 interval: $e');

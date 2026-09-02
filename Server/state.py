@@ -27,8 +27,8 @@ class StateManager:
 
         self.config = {
             "is_auto_mode": True,
-            "max_temp_threshold": 28.0,
-            "min_temp_threshold": 18.0,
+            "max_temp": 28.0,
+            "min_temp": 18.0,
             "alarm_type": "both",        # phoneOnly, hardwareOnly, both, none
             "alarm_trigger": "both",      # coolerOnly, heaterOnly, both
             "temperature_control_mode": "mean",
@@ -73,9 +73,9 @@ class StateManager:
             if is_auto_mode is not None:
                 self.config["is_auto_mode"] = is_auto_mode
             if max_temp is not None:
-                self.config["max_temp_threshold"] = max_temp
+                self.config["max_temp"] = max_temp
             if min_temp is not None:
-                self.config["min_temp_threshold"] = min_temp
+                self.config["min_temp"] = min_temp
             if alarm_type is not None:
                 self.config["alarm_type"] = alarm_type
             if alarm_trigger is not None:

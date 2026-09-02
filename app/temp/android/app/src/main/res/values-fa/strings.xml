@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ClimaSense</string>
+    <string name="notif_title">ClimaSense</string>
+    <string name="label_temp">دما</string>
+    <string name="label_humidity">رطوبت</string>
+    <string name="label_auto_mode">حالت خودکار</string>
+    <string name="status_online">آنلاین</string>
+    <string name="status_offline">آفلاین</string>
+    <string name="state_on">فعال</string>
+    <string name="state_off">غیرفعال</string>
+</resources>

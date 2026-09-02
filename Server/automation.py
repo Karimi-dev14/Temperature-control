@@ -21,8 +21,8 @@ def process_climate_automation(temp: float, humidity: float) -> dict:
     print("RELAYS BEFORE:", relays)
     
     is_auto_mode = config["is_auto_mode"]
-    max_temp = config["max_temp_threshold"]
-    min_temp = config["min_temp_threshold"]
+    max_temp = config["max_temp"]
+    min_temp = config["min_temp"]
     alarm_type = config["alarm_type"]
     alarm_trigger = config["alarm_trigger"]
     

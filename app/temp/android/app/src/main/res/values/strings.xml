@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ClimaSense</string>
+    <string name="notif_title">ClimaSense</string>
+    <string name="label_temp">Temp</string>
+    <string name="label_humidity">Humidity</string>
+    <string name="label_auto_mode">Auto Mode</string>
+    <string name="status_online">Online</string>
+    <string name="status_offline">Offline</string>
+    <string name="state_on">ON</string>
+    <string name="state_off">OFF</string>
+</resources>

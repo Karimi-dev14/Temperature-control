@@ -46,8 +46,8 @@ class SystemConfig {
     'selected_mode': selectedMode.name,
     'alarm_type': alarmType.name,
     'alarm_trigger': alarmTrigger.name,
-    'max_temp_threshold': maxTempThreshold,
-    'min_temp_threshold': minTempThreshold,
+    'max_temp': maxTempThreshold,
+    'min_temp': minTempThreshold,
     'client_fetch_interval_seconds': clientFetchIntervalSeconds,
     'sim800_send_interval_seconds': sim800SendIntervalSeconds,
     'alarm_sound_file': alarmSound.path,
@@ -77,11 +77,11 @@ class SystemConfig {
       ),
 
       maxTempThreshold:
-          (json['max_temp_threshold'] ?? AppConstants.defaultMaxTemp)
+          (json['max_temp'] ?? AppConstants.defaultMaxTemp)
               .toDouble(),
 
       minTempThreshold:
-          (json['min_temp_threshold'] ?? AppConstants.defaultMinTemp)
+          (json['min_temp'] ?? AppConstants.defaultMinTemp)
               .toDouble(),
 
       clientFetchIntervalSeconds:

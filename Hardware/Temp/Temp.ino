@@ -15,6 +15,7 @@ SoftwareSerial sim800(SIM800TX, SIM800RX);
 #define HUMIDIFIER_PIN 7
 #define ALARM_PIN 8
 
+#define APN "mtnirancell"
 
 const String SERVER_URL =
   "http://sensor-proxy.test-majazy.workers.dev/";
@@ -485,7 +486,7 @@ void parseAndApplyServerResponse(String rawJson) {
       current_interval_seconds = newInterval;
 
       Serial.print(F("[+] Dynamic Sync Interval Updated: "));
-      Serial.print(current_interval_seconds);
+      Serial.println(current_interval_seconds);
     }
   }
 }
@@ -552,9 +553,11 @@ bool initializeSIM800() {
 
   // APN
 
-  Serial.println(F("AT+SAPBR=3,1,\"APN\",\"mtnirancell\""));
+  Serial.println(F("AT+SAPBR=3,1,\"APN\",\"APN-NAME\""));
   clearSIM800Buffer();
-  sim800.println(F("AT+SAPBR=3,1,\"APN\",\"mtnirancell\""));
+  sim800.print(F("AT+SAPBR=3,1,\"APN\",\""));
+  sim800.print(APN);
+  sim800.println(F("\""));
   waitForText("OK", 3000);
 
 
@@ -570,6 +573,7 @@ bool initializeSIM800() {
 
   if (!gprsOpened) {
     Serial.println(F("[!] SAPBR open did not return OK"));
+    return false;
   } else {
     Serial.println(F("[+] GPRS bearer opened"));
   }

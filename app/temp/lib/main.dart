@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'package:temp/ui/screens/splash_screen.dart';
 
+import 'package:temp/ui/screens/splash_screen.dart';
 import 'logic/climate_controller.dart';
 
 void main() async {

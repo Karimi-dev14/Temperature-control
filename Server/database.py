@@ -34,8 +34,8 @@ def setup_database():
         CREATE TABLE IF NOT EXISTS system_config (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             is_auto_mode INTEGER NOT NULL DEFAULT 1,
-            max_temp_threshold REAL NOT NULL DEFAULT 30.0,
-            min_temp_threshold REAL NOT NULL DEFAULT 15.0,
+            max_temp REAL NOT NULL DEFAULT 30.0,
+            min_temp REAL NOT NULL DEFAULT 15.0,
             temperature_control_mode TEXT NOT NULL DEFAULT 'mean',
             temperature_control_value REAL NOT NULL DEFAULT 23,
             alarm_type TEXT NOT NULL DEFAULT 'both',
@@ -48,7 +48,7 @@ def setup_database():
     cursor.execute('SELECT COUNT(*) FROM system_config')
     if cursor.fetchone()[0] == 0:
         cursor.execute('''
-            INSERT INTO system_config (is_auto_mode, max_temp_threshold, min_temp_threshold, temperature_control_mode, temperature_control_value, alarm_type, alarm_trigger)
+            INSERT INTO system_config (is_auto_mode, max_temp, min_temp, temperature_control_mode, temperature_control_value, alarm_type, alarm_trigger)
             VALUES (1, 28.0, 18.0,'mean', 23.0, 'both', 'both')
         ''')
 
@@ -110,15 +110,15 @@ def save_system_config(config_data: dict):
     cursor = conn.cursor()
     cursor.execute('''
         INSERT INTO system_config (
-            is_auto_mode, max_temp_threshold, min_temp_threshold, 
+            is_auto_mode, max_temp, min_temp, 
             temperature_control_mode, temperature_control_value, 
             alarm_type, alarm_trigger
         )
         VALUES (?, ?, ?, ?, ?, ?, ?)
     ''', (
         1 if config_data["is_auto_mode"] else 0,
-        config_data["max_temp_threshold"],
-        config_data["min_temp_threshold"],
+        config_data["max_temp"],
+        config_data["min_temp"],
         config_data["temperature_control_mode"],
         config_data["temperature_control_value"],
         config_data["alarm_type"],
@@ -155,7 +155,7 @@ def load_initial_db_state():
     relay_row = cursor.fetchone()
 
     cursor.execute('''
-        SELECT is_auto_mode, max_temp_threshold, min_temp_threshold, 
+        SELECT is_auto_mode, max_temp, min_temp, 
                temperature_control_mode, temperature_control_value, 
                alarm_type, alarm_trigger
         FROM system_config
@@ -172,8 +172,8 @@ def load_initial_db_state():
 
     config_dict = {
         "is_auto_mode": True,
-        "max_temp_threshold": 28.0,
-        "min_temp_threshold": 18.0,
+        "max_temp": 28.0,
+        "min_temp": 18.0,
         "temperature_control_mode": "mean",
         "temperature_control_value": 23.0,
         "alarm_type": "both",
@@ -183,8 +183,8 @@ def load_initial_db_state():
     if config_row:
         config_dict = {
             "is_auto_mode": bool(config_row[0]),
-            "max_temp_threshold": config_row[1],
-            "min_temp_threshold": config_row[2],
+            "max_temp": config_row[1],
+            "min_temp": config_row[2],
             "temperature_control_mode": config_row[3],
             "temperature_control_value": config_row[4],
             "alarm_type": config_row[5],

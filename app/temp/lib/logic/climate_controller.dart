@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:temp/data/services/native_notification_service.dart';
 
 import '../data/models/sensor_data.dart';
 import '../data/models/relay_state.dart';
@@ -63,7 +64,7 @@ class ClimateController extends ChangeNotifier {
       _config = await _storageService.loadConfig();
       _apiService = ApiService(baseUrl: _config.serverUrl);
 
-      await _syncControlConfigToServer();
+      // await _syncControlConfigToServer();
       await _fetchAndUpdateData();
       await fetchInitialLogs();
 
@@ -94,7 +95,7 @@ class ClimateController extends ChangeNotifier {
 
       if (fullData != null) {
         _isServerConnected = true;
-
+    
         if (fullData.containsKey('hardware') && fullData['hardware'] != null) {
           _isHardwareConnected = fullData['hardware']['status'] == "online";
         } else {
@@ -118,6 +119,7 @@ class ClimateController extends ChangeNotifier {
         }
 
         _evaluatePhoneAlarmStatus();
+        await _syncNativeNotification();
         _updateLogsWithLatest(_currentSensorData!);
       } else {
         _isServerConnected = false;
@@ -153,12 +155,12 @@ class ClimateController extends ChangeNotifier {
             )
           : null,
 
-      maxTempThreshold: serverConfig.containsKey('max_temp_threshold')
-          ? (serverConfig['max_temp_threshold'] as num?)?.toDouble()
+      maxTempThreshold: serverConfig.containsKey('max_temp')
+          ? (serverConfig['max_temp'] as num?)?.toDouble()
           : null,
 
-      minTempThreshold: serverConfig.containsKey('min_temp_threshold')
-          ? (serverConfig['min_temp_threshold'] as num?)?.toDouble()
+      minTempThreshold: serverConfig.containsKey('min_temp')
+          ? (serverConfig['min_temp'] as num?)?.toDouble()
           : null,
 
       temperatureControlMode:
@@ -173,6 +175,24 @@ class ClimateController extends ChangeNotifier {
           ? (serverConfig['temperature_control_value'] as num?)?.toDouble()
           : null,
     );
+  }
+
+  Future<void> _syncNativeNotification() async {
+    if (_isHardwareConnected && _currentSensorData != null) {
+      await NativeNotificationService.updateLiveStatus(
+        temp: _currentSensorData!.temperature.toStringAsFixed(1),
+        humidity: _currentSensorData!.humidity.toStringAsFixed(1),
+        isHardwareConnected: true,
+        isAlarm: _isAlarmPlaying,
+      );
+    } else {
+      await NativeNotificationService.updateLiveStatus(
+        temp: '--',
+        humidity: '--',
+        isHardwareConnected: false,
+        isAlarm: false,
+      );
+    }
   }
 
   void _evaluatePhoneAlarmStatus() {

@@ -4,53 +4,71 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Timer
-import java.util.TimerTask
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import org.json.JSONObject
-import kotlin.concurrent.thread
 
 class IotForegroundService : Service() {
 
     private lateinit var notificationHelper: NotificationHelper
-    private var timer: Timer? = null
+    private var scheduler: ScheduledExecutorService? = null
     private var lastAlarmState = false
+
+    companion object {
+        @Volatile
+        var lastFlutterUpdateTimestamp: Long = 0L
+        private const val DART_INACTIVE_THRESHOLD_MS = 10000L // 10 seconds
+    }
 
     override fun onCreate() {
         super.onCreate()
         notificationHelper = NotificationHelper(this)
+        System.setProperty("http.keepAlive", "false")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            "START_BACKGROUND_TIMER" -> {
-                startForeground(
-                    NotificationHelper.NOTIF_ID,
-                    notificationHelper.buildNotification(
-                        temp = "--",
-                        humidity = "--",
-                        isHardwareConnected = true,
-                        isAlarm = false,
-                        isAutoMode = true,
-                        isAppInForeground = false,
-                        shouldTriggerHeadsUp = false
-                    )
-                )
-                startFetchTimer()
-            }
-            "STOP_BACKGROUND_TIMER" -> {
-                stopFetchTimer()
-                stopSelf()
-            }
+        val initialNotification = notificationHelper.buildNotification(
+            temp = "--",
+            humidity = "--",
+            isHardwareConnected = false,
+            isAlarm = false,
+            isAutoMode = true,
+            isAppInForeground = false,
+            shouldTriggerHeadsUp = false
+        )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NotificationHelper.NOTIF_ID,
+                initialNotification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+        } else {
+            startForeground(NotificationHelper.NOTIF_ID, initialNotification)
         }
+
+        startFetchScheduler()
         return START_STICKY
     }
 
-    private fun startFetchTimer() {
-        stopFetchTimer()
-        timer = Timer()
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        lastFlutterUpdateTimestamp = 0L
+        
+        if (scheduler == null || scheduler?.isShutdown == true) {
+            startFetchScheduler()
+        }
+    }
+
+    private fun startFetchScheduler() {
+        stopFetchScheduler()
 
         val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         var intervalSeconds = 5L
@@ -67,96 +85,113 @@ class IotForegroundService : Service() {
             }
         }
 
-        timer?.scheduleAtFixedRate(object : TimerTask() {
-            override fun run() {
-                fetchDataAndEvaluate()
+        scheduler = Executors.newSingleThreadScheduledExecutor()
+        scheduler?.scheduleAtFixedRate({
+            val isDartAlive = (System.currentTimeMillis() - lastFlutterUpdateTimestamp) < DART_INACTIVE_THRESHOLD_MS
+            if (!isDartAlive) {
+                executeFetchWithRetry(retryCount = 2)
             }
-        }, 0, intervalSeconds * 1000)
+        }, 0, intervalSeconds, TimeUnit.SECONDS)
     }
 
-    private fun stopFetchTimer() {
-        timer?.cancel()
-        timer = null
+    private fun stopFetchScheduler() {
+        scheduler?.shutdownNow()
+        scheduler = null
     }
 
-    private fun fetchDataAndEvaluate() {
-        thread {
-            var conn: HttpURLConnection? = null
-            try {
-                val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-                var serverUrl = "http://192.168.1.100:5000"
+    private fun executeFetchWithRetry(retryCount: Int) {
+        val success = fetchDataAndEvaluate()
+        if (!success && retryCount > 0) {
+            try { Thread.sleep(500) } catch (_: Exception) {}
+            executeFetchWithRetry(retryCount - 1)
+        }
+    }
 
-                val systemConfigJson = prefs.getString("flutter.system_config", null)
-                    ?: prefs.getString("flutter.systemConfig", null)
+    private fun fetchDataAndEvaluate(): Boolean {
+        var conn: HttpURLConnection? = null
+        var inputStream: InputStream? = null
+        try {
+            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            var serverUrl = "http://192.168.1.100:5000"
 
-                if (systemConfigJson != null) {
-                    val configObj = JSONObject(systemConfigJson)
-                    serverUrl = configObj.optString("server_url", serverUrl)
-                }
+            val systemConfigJson = prefs.getString("flutter.system_config", null)
+                ?: prefs.getString("flutter.systemConfig", null)
 
-                val url = URL("$serverUrl/api/latest-data")
-                conn = (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 4000
-                    readTimeout = 4000
-                    setRequestProperty("Connection", "close")
-                }
+            if (systemConfigJson != null) {
+                val configObj = JSONObject(systemConfigJson)
+                serverUrl = configObj.optString("server_url", serverUrl)
+            }
 
-                if (conn.responseCode == 200) {
-                    val responseText = conn.inputStream.bufferedReader().use { it.readText() }
-                    val json = JSONObject(responseText)
+            val url = URL("$serverUrl/api/latest-data?t=${System.currentTimeMillis()}")
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 3000
+                readTimeout = 3000
+                setRequestProperty("Connection", "close")
+                setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
+                setRequestProperty("Pragma", "no-cache")
+                setRequestProperty("Accept-Encoding", "identity")
+                useCaches = false
+                defaultUseCaches = false
+                instanceFollowRedirects = false
+            }
 
-                    val sensor = json.optJSONObject("sensor")
-                    val temp = sensor?.optDouble("temperature", 0.0) ?: 0.0
-                    val humidity = sensor?.optDouble("humidity", 0.0) ?: 0.0
+            val responseCode = conn.responseCode
+            if (responseCode == 200) {
+                inputStream = conn.inputStream
+                val responseText = inputStream.bufferedReader().use { it.readText() }
+                val json = JSONObject(responseText)
 
-                    val hardware = json.optJSONObject("hardware")
-                    val isHardwareConnected = hardware?.optString("status") == "online"
+                val sensor = json.optJSONObject("sensor")
+                val temp = sensor?.optDouble("temperature", 0.0) ?: 0.0
+                val humidity = sensor?.optDouble("humidity", 0.0) ?: 0.0
 
-                    val config = json.optJSONObject("config")
-                    val maxTemp = config?.optDouble("max_temp", 30.0)
-                        ?: config?.optDouble("max_temp", 30.0) ?: 30.0
-                    val minTemp = config?.optDouble("min_temp", 15.0)
-                        ?: config?.optDouble("min_temp", 15.0) ?: 15.0
-                    val alarmType = config?.optString("alarm_type", "both") ?: "both"
-                    val alarmTrigger = config?.optString("alarm_trigger", "both") ?: "both"
-                    val isAutoMode = config?.optBoolean("is_auto_mode", true) ?: true
+                val hardware = json.optJSONObject("hardware")
+                val isHardwareConnected = hardware?.optString("status") == "online"
 
-                    val isAlarmTriggered = checkIfAlarmShouldTrigger(
-                        temp = temp,
-                        isHardwareConnected = isHardwareConnected,
-                        maxTemp = maxTemp,
-                        minTemp = minTemp,
-                        alarmType = alarmType,
-                        alarmTrigger = alarmTrigger
-                    )
+                val config = json.optJSONObject("config")
+                val maxTemp = config?.optDouble("max_temp", 30.0) ?: 30.0
+                val minTemp = config?.optDouble("min_temp", 15.0) ?: 15.0
+                val alarmType = config?.optString("alarm_type", "both") ?: "both"
+                val alarmTrigger = config?.optString("alarm_trigger", "both") ?: "both"
+                val isAutoMode = config?.optBoolean("is_auto_mode", true) ?: true
 
-                  
-                    val shouldTriggerHeadsUp = isAlarmTriggered && !lastAlarmState
-                    lastAlarmState = isAlarmTriggered
+                val isAlarmTriggered = checkIfAlarmShouldTrigger(
+                    temp = temp,
+                    isHardwareConnected = isHardwareConnected,
+                    maxTemp = maxTemp,
+                    minTemp = minTemp,
+                    alarmType = alarmType,
+                    alarmTrigger = alarmTrigger
+                )
 
-                    val notification = notificationHelper.buildNotification(
-                        temp = String.format("%.1f", temp),
-                        humidity = String.format("%.1f", humidity),
-                        isHardwareConnected = isHardwareConnected,
-                        isAlarm = isAlarmTriggered,
-                        isAutoMode = isAutoMode,
-                        isAppInForeground = false, 
-                        shouldTriggerHeadsUp = shouldTriggerHeadsUp
-                    )
+                val shouldTriggerHeadsUp = isAlarmTriggered && !lastAlarmState
+                lastAlarmState = isAlarmTriggered
 
-                    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                    manager.notify(NotificationHelper.NOTIF_ID, notification)
+                val notification = notificationHelper.buildNotification(
+                    temp = String.format("%.1f", temp),
+                    humidity = String.format("%.1f", humidity),
+                    isHardwareConnected = isHardwareConnected,
+                    isAlarm = isAlarmTriggered,
+                    isAutoMode = isAutoMode,
+                    isAppInForeground = false,
+                    shouldTriggerHeadsUp = shouldTriggerHeadsUp
+                )
 
-                } else {
-                    handleOfflineState()
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
+                val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                manager.notify(NotificationHelper.NOTIF_ID, notification)
+                return true
+            } else {
                 handleOfflineState()
-            } finally {
-                conn?.disconnect()
+                return false
             }
+        } catch (e: Exception) {
+            return false
+        } finally {
+            try {
+                inputStream?.close()
+            } catch (_: Exception) {}
+            conn?.disconnect()
         }
     }
 
@@ -200,7 +235,7 @@ class IotForegroundService : Service() {
     }
 
     override fun onDestroy() {
-        stopFetchTimer()
+        stopFetchScheduler()
         super.onDestroy()
     }
 

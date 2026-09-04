@@ -81,8 +81,6 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final controller = Provider.of<ClimateController>(context, listen: false);
-    final isPersian = controller.config.languageCode == 'fa';
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A),
@@ -112,9 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
                             child: Text(
                               'ClimaSense',
                               style: TextStyle(
-                                fontFamily: isPersian
-                                    ? 'DebraRounded'
-                                    : 'Inter',
+                                fontFamily: 'DebraRounded',
                                 fontSize: 28,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,

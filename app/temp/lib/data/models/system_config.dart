@@ -26,6 +26,7 @@ class SystemConfig {
   double? temperatureControlValue;
 
   SystemConfig({
+    String? languageCode,
     this.isAutoMode = true,
     this.selectedMode = OperatingModeType.custom,
     this.alarmType = AlarmType.both,
@@ -36,11 +37,11 @@ class SystemConfig {
     this.sim800SendIntervalSeconds = AppConstants.defaultSim800IntervalSeconds,
     this.alarmSound = AlarmSound.bibbib,
     this.serverUrl = AppConstants.defaultHost,
-    this.languageCode = AppConstants.defaullanguageCode,
+
     this.temperatureControlMode = TemperatureControlMode.mean,
     this.temperatureControlValue = AppConstants.defaulttemperatureControlValue,
-  });
-  
+  }) : this.languageCode = languageCode ?? AppConstants.defaullanguageCode;
+
   Map<String, dynamic> toJson() => {
     'is_auto_mode': isAutoMode,
     'selected_mode': selectedMode.name,
@@ -76,13 +77,11 @@ class SystemConfig {
         orElse: () => AlarmTriggerMode.both,
       ),
 
-      maxTempThreshold:
-          (json['max_temp'] ?? AppConstants.defaultMaxTemp)
-              .toDouble(),
+      maxTempThreshold: (json['max_temp'] ?? AppConstants.defaultMaxTemp)
+          .toDouble(),
 
-      minTempThreshold:
-          (json['min_temp'] ?? AppConstants.defaultMinTemp)
-              .toDouble(),
+      minTempThreshold: (json['min_temp'] ?? AppConstants.defaultMinTemp)
+          .toDouble(),
 
       clientFetchIntervalSeconds:
           json['client_fetch_interval_seconds'] ??

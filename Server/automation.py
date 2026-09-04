@@ -47,8 +47,20 @@ def process_climate_automation(temp: float, humidity: float) -> dict:
             
             
         elif control_mode == "normal":
-            relays["fan"] = 1 if temp > max_temp else 0
-            relays["heater"] = 1 if temp < min_temp else 0
+            # relays["fan"] = 1 if temp > max_temp else 0
+            # relays["heater"] = 1 if temp < min_temp else 0
+            normalize_value_on = 0.3
+            normalize_value_off = 0.7
+            
+            if temp > max_temp + normalize_value_on:
+                relays["fan"] = 1
+            elif temp < max_temp - normalize_value_off:
+                relays["fan"] = 0
+
+            if temp < min_temp - normalize_value_on:
+                relays["heater"] = 1
+            elif temp > min_temp + normalize_value_off:
+                relays["heater"] = 0
             
         elif control_mode == "balance": 
             

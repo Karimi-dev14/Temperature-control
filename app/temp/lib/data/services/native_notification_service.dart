@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 class NativeNotificationService {
   static const MethodChannel _channel =
-      MethodChannel('com.example.temp/notification_channel');
+      MethodChannel('com.kdev.climasense/notification_channel');
 
   static Future<void> updateLiveStatus({
     required String temp,

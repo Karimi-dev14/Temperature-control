@@ -11,7 +11,6 @@ import android.graphics.Color
 import android.os.Build
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
-import org.json.JSONObject
 import java.util.Locale
 
 class NotificationHelper(private val context: Context) {
@@ -54,21 +53,15 @@ class NotificationHelper(private val context: Context) {
     }
 
     fun getSavedLanguageCode(): String {
-        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        val systemConfigJson = prefs.getString("flutter.system_config", null) 
-            ?: prefs.getString("flutter.systemConfig", null)
-
-        if (systemConfigJson != null) {
-            try {
-                val jsonObject = JSONObject(systemConfigJson)
-                if (jsonObject.has("language_code")) {
-                    return jsonObject.getString("language_code")
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+        val systemLocale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            context.resources.configuration.locales.get(0)
+        } else {
+            @Suppress("DEPRECATION")
+            context.resources.configuration.locale
         }
-        return prefs.getString("flutter.language_code", "fa") ?: "fa"
+
+        val language = systemLocale?.language ?: "fa"
+        return if (language.startsWith("fa")) "fa" else "en"
     }
 
     fun buildNotification(
@@ -125,11 +118,18 @@ class NotificationHelper(private val context: Context) {
         val contentIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
+
+        val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+
         val pendingIntent = PendingIntent.getActivity(
             context,
             0,
             contentIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            pendingIntentFlags
         )
 
         val iconRes = context.resources.getIdentifier("ic_notification", "drawable", context.packageName)
@@ -146,7 +146,6 @@ class NotificationHelper(private val context: Context) {
             .setSmallIcon(iconRes)
             .setContentTitle(localizedContext.getString(R.string.notif_title))
             .setContentText("$summaryText ($statusText)")
-            
             .setCustomContentView(views)
             .setCustomBigContentView(views)
             .setCustomHeadsUpContentView(views)
@@ -160,6 +159,7 @@ class NotificationHelper(private val context: Context) {
                 .setDefaults(Notification.DEFAULT_VIBRATE)
         } else {
             builder.setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
         }
 
         return builder.build()

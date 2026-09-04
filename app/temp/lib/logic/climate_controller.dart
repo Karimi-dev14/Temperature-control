@@ -63,6 +63,7 @@ class ClimateController extends ChangeNotifier {
 
       _config = await _storageService.loadConfig();
       _apiService = ApiService(baseUrl: _config.serverUrl);
+      await _requestNotificationPermission();
 
       // await _syncControlConfigToServer();
       await _fetchAndUpdateData();
@@ -89,13 +90,15 @@ class ClimateController extends ChangeNotifier {
     await _fetchAndUpdateData();
   }
 
+  Future<void> _requestNotificationPermission() async {}
+
   Future<void> _fetchAndUpdateData() async {
     try {
       final fullData = await _apiService.fetchLatestFullData();
 
       if (fullData != null) {
         _isServerConnected = true;
-    
+
         if (fullData.containsKey('hardware') && fullData['hardware'] != null) {
           _isHardwareConnected = fullData['hardware']['status'] == "online";
         } else {

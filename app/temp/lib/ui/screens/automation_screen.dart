@@ -905,100 +905,145 @@ class AutomationScreenState extends State<AutomationScreen> {
     );
   }
 
-  Widget _buildLogicSummaryCard(SystemConfig config, bool isPersian) {
-    final TemperatureControlMode mode =
-        config.temperatureControlMode ?? TemperatureControlMode.mean;
-    final double controlVal = config.temperatureControlValue ?? 2.0;
+Widget _buildLogicSummaryCard(SystemConfig config, bool isPersian) {
+  final TemperatureControlMode mode =
+      config.temperatureControlMode ?? TemperatureControlMode.mean;
+  final double controlVal = config.temperatureControlValue ?? 2.0;
 
-    double fanOffTemp;
-    double heaterOffTemp;
+  double fanOffTemp;
+  double heaterOffTemp;
+  String modeDescription = '';
 
-    switch (mode) {
-      case TemperatureControlMode.mean:
-        final double mean = (_localMaxTemp + _localMinTemp) / 2;
-        fanOffTemp = mean;
-        heaterOffTemp = mean;
-        break;
-      case TemperatureControlMode.balance:
-        fanOffTemp = _localMaxTemp - controlVal;
-        heaterOffTemp = _localMinTemp + controlVal;
-        break;
-      case TemperatureControlMode.normal:
-        fanOffTemp = _localMaxTemp;
-        heaterOffTemp = _localMinTemp;
-        break;
-    }
+ 
+  switch (mode) {
+    case TemperatureControlMode.normal:
+      fanOffTemp = _localMaxTemp;
+      heaterOffTemp = _localMinTemp;
+      modeDescription = isPersian
+          ? 'دما روی یک نقطه تنظیم می‌شود.'
+          : 'Temperature is set to a single threshold.';
+      break;
+    case TemperatureControlMode.mean:
+      final double mean = (_localMaxTemp + _localMinTemp) / 2;
+      fanOffTemp = mean;
+      heaterOffTemp = mean;
+      modeDescription = isPersian
+          ? 'دما بین یک بازه میانی نوسان می‌کند.'
+          : 'Temperature fluctuates within a middle range.';
+      break;
+    case TemperatureControlMode.balance:
+      fanOffTemp = _localMaxTemp - controlVal;
+      heaterOffTemp = _localMinTemp + controlVal;
+      modeDescription = isPersian
+          ? 'دما در حد تعادل از یک نقطه نوسان می‌کند.'
+          : 'Temperature fluctuates around a balanced point.';
+      break;
+  }
 
-    final String fanText = _getDeviceRuleText(
-      deviceName: isPersian ? 'فن' : 'Fan',
-      onCondition: isPersian
-          ? 'دمای بیشتر از ${_localMaxTemp.toStringAsFixed(1)}°C'
-          : 'Temp > ${_localMaxTemp.toStringAsFixed(1)}°C',
-      offCondition: isPersian
-          ? 'دما کمتر از ${fanOffTemp.toStringAsFixed(1)}°C'
-          : 'Temp < ${fanOffTemp.toStringAsFixed(1)}°C',
-      isNormal: mode == TemperatureControlMode.normal,
-      isPersian: isPersian,
-    );
+  final String fanText = _getDeviceRuleText(
+    deviceName: isPersian ? 'فن' : 'Fan',
+    onCondition: isPersian
+        ? 'دمای بیشتر از ${_localMaxTemp.toStringAsFixed(1)}°C'
+        : 'Temp > ${_localMaxTemp.toStringAsFixed(1)}°C',
+    offCondition: isPersian
+        ? 'دما کمتر از ${fanOffTemp.toStringAsFixed(1)}°C'
+        : 'Temp < ${fanOffTemp.toStringAsFixed(1)}°C',
+    isNormal: mode == TemperatureControlMode.normal,
+    isPersian: isPersian,
+  );
 
-    final String heaterText = _getDeviceRuleText(
-      deviceName: isPersian ? 'هیتر' : 'Heater',
-      onCondition: isPersian
-          ? 'دمای کمتر از ${_localMinTemp.toStringAsFixed(1)}°C'
-          : 'Temp < ${_localMinTemp.toStringAsFixed(1)}°C',
-      offCondition: isPersian
-          ? 'دما بیشتر از ${heaterOffTemp.toStringAsFixed(1)}°C'
-          : 'Temp > ${heaterOffTemp.toStringAsFixed(1)}°C',
-      isNormal: mode == TemperatureControlMode.normal,
-      isPersian: isPersian,
-    );
+  final String heaterText = _getDeviceRuleText(
+    deviceName: isPersian ? 'هیتر' : 'Heater',
+    onCondition: isPersian
+        ? 'دمای کمتر از ${_localMinTemp.toStringAsFixed(1)}°C'
+        : 'Temp < ${_localMinTemp.toStringAsFixed(1)}°C',
+    offCondition: isPersian
+        ? 'دما بیشتر از ${heaterOffTemp.toStringAsFixed(1)}°C'
+        : 'Temp > ${heaterOffTemp.toStringAsFixed(1)}°C',
+    isNormal: mode == TemperatureControlMode.normal,
+    isPersian: isPersian,
+  );
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F172A).withOpacity(0.6),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+  return Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFF0F172A).withOpacity(0.6),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Colors.white.withOpacity(0.08)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.auto_awesome_rounded,
+              color: Color(0xFF34D399),
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              isPersian ? 'خلاصه عملکرد اتوماسیون' : 'Automation Overview',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF818CF8).withOpacity(0.08),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: const Color(0xFF818CF8).withOpacity(0.2),
+            ),
+          ),
+          child: Row(
             children: [
               const Icon(
-                Icons.auto_awesome_rounded,
-                color: Color(0xFF34D399),
-                size: 20,
+                Icons.info_outline_rounded,
+                color: Color(0xFF818CF8),
+                size: 16,
               ),
               const SizedBox(width: 8),
-              Text(
-                isPersian ? 'خلاصه عملکرد اتوماسیون' : 'Automation Overview',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              Expanded(
+                child: Text(
+                  modeDescription,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFFE2E8F0),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          _buildDeviceCard(
-            icon: Icons.toys_rounded,
-            title: isPersian ? 'کنترل سیستم سرمایش' : 'Cooling',
-            description: fanText,
-            accentColor: const Color(0xFF38BDF8),
-          ),
-          const SizedBox(height: 10),
-          _buildDeviceCard(
-            icon: Icons.local_fire_department_rounded,
-            title: isPersian ? 'کنترل سیستم گرمایش' : 'Heating',
-            description: heaterText,
-            accentColor: const Color(0xFFEF4444),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+
+        const SizedBox(height: 15),
+        _buildDeviceCard(
+          icon: Icons.toys_rounded,
+          title: isPersian ? 'کنترل سیستم سرمایش' : 'Cooling',
+          description: fanText,
+          accentColor: const Color(0xFF38BDF8),
+        ),
+        const SizedBox(height: 8),
+        _buildDeviceCard(
+          icon: Icons.local_fire_department_rounded,
+          title: isPersian ? 'کنترل سیستم گرمایش' : 'Heating',
+          description: heaterText,
+          accentColor: const Color(0xFFEF4444),
+        ),
+      ],
+    ),
+  );
+}
 
   String _getDeviceRuleText({
     required String deviceName,

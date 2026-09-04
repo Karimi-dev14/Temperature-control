@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:temp/data/models/alarm_sounds.dart';
 
 class AppConstants {
@@ -17,5 +18,6 @@ class AppConstants {
 
   static const AlarmSound defaultAlarmSound = AlarmSound.bibbib;
 
-  static const String defaullanguageCode = 'fa';
+  static String defaullanguageCode =
+      PlatformDispatcher.instance.locale.languageCode == 'fa' ? 'fa' : 'en';
 }
